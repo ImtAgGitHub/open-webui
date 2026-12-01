@@ -138,6 +138,31 @@ This will start the Open WebUI server, which you can access at [http://localhost
 > [!TIP]  
 > If you wish to utilize Open WebUI with Ollama included or CUDA acceleration, we recommend utilizing our official images tagged with either `:cuda` or `:ollama`. To enable CUDA, you must install the [Nvidia CUDA container toolkit](https://docs.nvidia.com/dgx/nvidia-container-runtime-upgrade/) on your Linux/WSL system.
 
+### IMT stage and production deployments
+
+The IMT Compose configurations require an externally managed PostgreSQL 19.0
+server. Provision separate databases and credentials for stage and production,
+grant the application role permission to create and modify schema objects, and
+ensure the containers can reach the server. No database container is started.
+
+1. Back up any existing `.env`, then copy either `.env.stage.example` or
+   `.env.prod.example` to `.env` on the respective deployment host.
+2. Set `DATABASE_URL` to the external database URL. URL-encode special
+   characters in credentials and keep the value single-quoted. The examples
+   use TLS with hostname verification and the host's CA bundle; adjust the TLS
+   settings and trusted certificates for your server. Configure the remaining
+   deployment values and preserve the existing `WEBUI_SECRET_KEY` when
+   upgrading an installation.
+3. Run `./build.sh` and `./start.sh`; use `./stop.sh` to stop the deployment.
+   The selected example sets `COMPOSE_FILE`, which determines the routes.
+
+Changing `DATABASE_URL` does **not** copy existing SQLite data. Before switching
+an existing installation, stop it, back up `data/` (including the SQLite
+database and any WAL files), and migrate and verify the database separately.
+Keep `data/` mounted for uploads, vector data, and caches; PostgreSQL replaces
+only the application database. The IMT Compose configurations require
+`DATABASE_URL` and ignore the legacy `DATABASE_TYPE` connection settings.
+
 ### Installation with Default Configuration
 
 - **If Ollama is on your computer**, use this command:

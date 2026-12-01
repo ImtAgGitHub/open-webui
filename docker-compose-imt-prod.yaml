@@ -17,6 +17,9 @@ services:
     env_file:
       - .env
     environment:
+      DATABASE_URL: "${DATABASE_URL:?Set DATABASE_URL to the external PostgreSQL connection URL}"
+      # Prevent legacy DATABASE_* connection parts from overriding DATABASE_URL.
+      DATABASE_TYPE: ""
       WEBUI_URL: ${WEBUI_URL:-https://chat.intranet.imt.ch}
       FORWARDED_ALLOW_IPS: "${OPEN_WEBUI_TRUSTED_PROXIES:?Set OPEN_WEBUI_TRUSTED_PROXIES to the traefik-public subnet}"
     volumes:

@@ -19,6 +19,9 @@ if [ -n "$(docker ps -aq --filter "label=com.docker.compose.project=open-webui")
 	compose=(docker compose)
 	if [ -n "${LOCAL_COMPOSE_FILE:-}" ]; then
 		compose+=(-f "$LOCAL_COMPOSE_FILE" --project-directory .)
+	else
+		# Compose resolves required variables even for down, which never connects to the database.
+		export DATABASE_URL="${DATABASE_URL:-postgresql://unused.invalid/unused}"
 	fi
 	"${compose[@]}" --env-file .env -p open-webui down --remove-orphans
 fi
