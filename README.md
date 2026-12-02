@@ -154,9 +154,22 @@ ensure the containers can reach the server. No database container is started.
    deployment values and preserve the existing `WEBUI_SECRET_KEY` when
    upgrading an installation.
 3. Run `./build.sh` and `./start.sh`; use `./stop.sh` to stop the deployment.
-   The selected example sets `COMPOSE_FILE`, which determines the routes.
-   Both configurations name the container `open-webui` and cannot run together
-   on the same Docker host.
+   The selected example sets `COMPOSE_FILE`, which determines the routes and
+   all Docker names. Use a separate checkout (with its own `.env`) per
+   deployment; the two configurations then do not collide on the same host:
+
+   | | Production | Stage |
+   |---|---|---|
+   | Compose project | `open-webui` | `open-webui-stage` |
+   | Container | `open-webui` | `open-webui-stage` |
+   | Image | `open-webui:local` | `open-webui-stage:local` |
+   | Data folder | `./data` | `./data-stage` |
+   | Traefik `SERVICE_ID` | `open-webui-prod` | `open-webui-stage` |
+
+   **Upgrading an existing stage deployment:** earlier versions ran stage as
+   project/container `open-webui` with `./data`. Before updating the checkout,
+   run the old `./stop.sh` (or `docker compose -p open-webui down`), then
+   `mv data data-stage` so stage keeps its uploads, vector data and caches.
 
 Stage serves the full UI at `https://chat-stage.intranet.imt.ch`; production uses
 `https://chat.intranet.imt.ch`. Set `TRAEFIK_HOST` and `WEBUI_URL` in the host's
@@ -170,9 +183,10 @@ update labels. On production, set `CHAT_STAGE_URL=https://chat-stage.intranet.im
 so the stage shortcut redirects to the full UI.
 
 Changing `DATABASE_URL` does **not** copy existing SQLite data. Before switching
-an existing installation, stop it, back up `data/` (including the SQLite
-database and any WAL files), and migrate and verify the database separately.
-Keep `data/` mounted for uploads, vector data, and caches; PostgreSQL replaces
+an existing installation, stop it, back up its data folder (`data/` or
+`data-stage/`, including the SQLite database and any WAL files), and migrate
+and verify the database separately. Keep the data folder mounted for uploads,
+vector data, and caches; PostgreSQL replaces
 only the application database. The IMT Compose configurations require
 `DATABASE_URL` and ignore the legacy `DATABASE_TYPE` connection settings.
 

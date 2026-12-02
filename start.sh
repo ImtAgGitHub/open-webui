@@ -20,10 +20,10 @@ if [ -n "${LOCAL_COMPOSE_FILE:-}" ]; then
 	compose+=(-f "$LOCAL_COMPOSE_FILE" --project-directory .)
 fi
 
-"${compose[@]}" --env-file .env -p open-webui config --quiet
+"${compose[@]}" --env-file .env config --quiet
 
 if [ -z "${LOCAL_COMPOSE_FILE:-}" ]; then
 	docker network inspect traefik-public >/dev/null 2>&1 || docker network create traefik-public >/dev/null
 fi
 
-"${compose[@]}" --env-file .env -p open-webui up -d --wait --wait-timeout "${WAIT_TIMEOUT:-300}"
+"${compose[@]}" --env-file .env up -d --wait --wait-timeout "${WAIT_TIMEOUT:-300}"

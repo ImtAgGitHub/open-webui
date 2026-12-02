@@ -10,18 +10,18 @@ fi
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-if [ -n "$(docker ps -aq --filter "label=com.docker.compose.project=open-webui")" ] ||
-	[ -n "$(docker network ls -q --filter "label=com.docker.compose.project=open-webui")" ]; then
-	if [ ! -f .env ]; then
-		echo "Missing required environment file: .env" >&2
-		exit 1
-	fi
-	compose=(docker compose)
-	if [ -n "${LOCAL_COMPOSE_FILE:-}" ]; then
-		compose+=(-f "$LOCAL_COMPOSE_FILE" --project-directory .)
-	else
-		# Compose resolves required variables even for down, which never connects to the database.
-		export DATABASE_URL="${DATABASE_URL:-postgresql://unused.invalid/unused}"
-	fi
-	"${compose[@]}" --env-file .env -p open-webui down --remove-orphans
+if [ ! -f .env ]; then
+	echo "Missing required environment file: .env" >&2
+	exit 1
 fi
+
+compose=(docker compose)
+if [ -n "${LOCAL_COMPOSE_FILE:-}" ]; then
+	compose+=(-f "$LOCAL_COMPOSE_FILE" --project-directory .)
+else
+	# Compose resolves required variables even for down, which never connects to the database.
+	export DATABASE_URL="${DATABASE_URL:-postgresql://unused.invalid/unused}"
+fi
+
+# The project name comes from the selected compose file (open-webui or open-webui-stage).
+"${compose[@]}" --env-file .env down --remove-orphans

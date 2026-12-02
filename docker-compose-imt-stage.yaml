@@ -10,14 +10,22 @@
 # Under /chat/stage the backend is reachable, but frontend assets and API paths
 # are absolute (/_app, /api, /ws).
 
+# Project, container, image and data folder names must differ from production
+# (docker-compose-imt-prod.yaml) so both can run on the same Docker host.
+name: open-webui-stage
+
 services:
   open-webui:
     extends:
       file: docker-compose-imt-prod.yaml
       service: open-webui
-    container_name: open-webui
+    container_name: open-webui-stage
+    image: open-webui-stage:local
     environment:
       WEBUI_URL: ${WEBUI_URL:-https://chat-stage.intranet.imt.ch}
+    volumes: !override
+      - ./data-stage:/app/backend/data
+      - /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro
     networks:
       - traefik-public
       - postgres-stage-internal

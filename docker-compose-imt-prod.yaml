@@ -10,10 +10,19 @@
 # the root of a host (chat.intranet.imt.ch). Sub-path routes reach the backend but
 # the frontend loads its assets and API from absolute paths (/_app, /api, /ws).
 
+# Project, container, image and data folder names must differ from stage
+# (docker-compose-imt-stage.yaml) so both can run on the same Docker host.
+name: open-webui
+
 services:
   open-webui:
     container_name: open-webui
     image: open-webui:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BUILD_HASH: ${BUILD_HASH:-dev-build}
     restart: unless-stopped
     env_file:
       - .env

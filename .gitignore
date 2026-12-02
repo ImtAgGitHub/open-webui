@@ -315,5 +315,6 @@ cypress/screenshots
 
 # BAM
 /data
+/data-stage
 *.tar.gz
 _data_bak

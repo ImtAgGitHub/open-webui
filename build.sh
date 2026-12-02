@@ -10,6 +10,11 @@ if [ "$#" -ne 0 ]; then
 	exit 1
 fi
 
-docker build \
-	--build-arg BUILD_HASH="$(git rev-parse HEAD 2>/dev/null || echo dev-build)" \
-	-t open-webui:local -f Dockerfile .
+if [ ! -f .env ]; then
+	echo "Missing required environment file: .env" >&2
+	exit 1
+fi
+
+# The image tag comes from the selected compose file (open-webui:local or open-webui-stage:local).
+BUILD_HASH="$(git rev-parse HEAD 2>/dev/null || echo dev-build)" \
+	docker compose --env-file .env build
