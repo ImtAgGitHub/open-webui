@@ -15,6 +15,9 @@ services:
       service: open-webui
     environment:
       WEBUI_URL: ${WEBUI_URL:-https://imtbu-vs-ai-1/chat/stage}
+    networks:
+      - traefik-public
+      - postgres-stage-internal
     labels: !override
       - "traefik.enable=true"
       - "traefik.docker.network=traefik-public"
@@ -54,4 +57,6 @@ services:
 
 networks:
   traefik-public:
+    external: true
+  postgres-stage-internal:
     external: true
