@@ -101,19 +101,21 @@ contain live endpoints and credentials.
    external-service backups separately. Keep the original production volume
    intact for rollback and keep the old instance stopped through cutover.
 
-For a stopped source data directory accessible on a Windows host, the archive
-and checksum commands are, for example (replace the source directory):
+For a stopped source data directory on the source Ubuntu VM, the archive and
+checksum commands are, for example (replace the source directory):
 
-```powershell
-tar.exe -czf C:\Migration\openwebui-data.tar.gz -C C:\Path\To\StoppedSourceData .
-if ($LASTEXITCODE -ne 0) { throw "Export failed; do not use this archive." }
-Get-FileHash C:\Migration\openwebui-data.tar.gz -Algorithm SHA256
+```bash
+test ! -e /srv/openwebui-migration/openwebui-data.tar.gz \
+  && test ! -L /srv/openwebui-migration/openwebui-data.tar.gz \
+  && tar -czf /srv/openwebui-migration/openwebui-data.tar.gz -C /path/to/stopped-source-data . \
+  && sha256sum /srv/openwebui-migration/openwebui-data.tar.gz \
+  || { echo "Archive already exists, or export/checksum failed; do not use it." >&2; false; }
 ```
 
-Create/protect `C:\Migration` first and choose an archive name that does not
-overwrite an existing backup. If production is on another server, create the
-stopped-volume archive there using its backup tools, then transfer it and
-compare checksums on both ends instead of copying a live remote directory.
+Create a protected `/srv/openwebui-migration` directory first and choose an
+archive name that does not overwrite an existing backup. Securely transfer the
+archive to the target VM and compare its `sha256sum` on both hosts instead of
+copying a live remote directory.
 
 The importer reads the tarball but never modifies it or connects to the source
 production database. Allow free disk space for the uncompressed data volume,
@@ -150,16 +152,18 @@ Locks are an extra guard, not a substitute for stopping the application.
 
 ## 4. Set up the importer
 
-The examples below run on **Windows PowerShell** from the repository root.
-The same Python script runs on Linux with the corresponding shell/path syntax.
-It imports only SQLAlchemy and psycopg, not Open WebUI application modules;
+The examples below run in **Bash on the target Ubuntu VM**, from the repository
+root, with the archive transferred to `/srv/openwebui-migration`.
+The script imports only SQLAlchemy and psycopg, not Open WebUI application modules;
 running it does not start WebUI, migrations, model downloads, or background jobs.
 
-Use Python 3.11 or 3.12 and a dedicated environment:
+Use Python 3.11 or 3.12 and a dedicated environment. Ensure that the matching
+Python `venv` support is installed on the Ubuntu VM. The example uses Python
+3.12; use `python3.11` instead if that is the supported version available:
 
-```powershell
-py -3.12 -m venv .venv-migration
-.\.venv-migration\Scripts\python.exe -m pip install "SQLAlchemy==2.0.50" "psycopg[binary]==3.3.4"
+```bash
+python3.12 -m venv .venv-migration
+./.venv-migration/bin/python -m pip install 'SQLAlchemy==2.0.50' 'psycopg[binary]==3.3.4'
 ```
 
 Set `DATABASE_URL` in the current process through your approved secret-management
@@ -184,13 +188,13 @@ not merge into or delete an existing data volume.
 
 Replace the archive, destination and schema in these commands with your values:
 
-```powershell
-.\.venv-migration\Scripts\python.exe .\scripts\import_sqlite_to_postgres.py `
-  --archive C:\Migration\openwebui-data.tar.gz `
-  --data-dir C:\Migration\restored-data `
-  --schema public `
-  --replace-config
-if ($LASTEXITCODE -ne 0) { throw "Migration check failed; do not continue." }
+```bash
+./.venv-migration/bin/python ./scripts/import_sqlite_to_postgres.py \
+  --archive /srv/openwebui-migration/openwebui-data.tar.gz \
+  --data-dir /srv/openwebui-migration/restored-data \
+  --schema public \
+  --replace-config \
+  || { echo "Migration check failed; do not continue." >&2; false; }
 ```
 
 This is **check-only by default**. It extracts to temporary storage, verifies
@@ -204,14 +208,14 @@ target config table is empty.
 
 After a successful check, run the same command with `--execute`:
 
-```powershell
-.\.venv-migration\Scripts\python.exe .\scripts\import_sqlite_to_postgres.py `
-  --archive C:\Migration\openwebui-data.tar.gz `
-  --data-dir C:\Migration\restored-data `
-  --schema public `
-  --replace-config `
-  --execute
-if ($LASTEXITCODE -ne 0) { throw "Import failed; keep WebUI stopped and follow recovery instructions." }
+```bash
+./.venv-migration/bin/python ./scripts/import_sqlite_to_postgres.py \
+  --archive /srv/openwebui-migration/openwebui-data.tar.gz \
+  --data-dir /srv/openwebui-migration/restored-data \
+  --schema public \
+  --replace-config \
+  --execute \
+  || { echo "Import failed; keep WebUI stopped and follow recovery instructions." >&2; false; }
 ```
 
 Require exit code **0**, `VERIFIED` output for every application table and the
@@ -231,10 +235,9 @@ transaction and may require substantial PostgreSQL WAL space.
    separate file mounts and external services if applicable. Retain the same
    storage/vector settings and embedding model.
 3. Set file ownership and access permissions for the actual container UID/GID.
-   Extraction uses restrictive permissions (directories `0700`, files `0600`
-   on POSIX) and does not restore archive ownership/modes. Configure equivalent
-   restrictive ACLs on Windows; POSIX mode bits do not provide Windows ACL
-   protection. Do not make the export or restored volume world-readable.
+   Extraction uses restrictive permissions (directories `0700`, files `0600`)
+   and does not restore archive ownership/modes. Do not make the export or
+   restored volume world-readable.
 4. Restore the original encryption/signing keys, LDAP configuration and TLS
    mounts, environment-only settings, trusted proxies and deployment-specific
    URLs. Source database-backed configuration has been imported, so review
@@ -313,9 +316,9 @@ transaction and may require substantial PostgreSQL WAL space.
 
 Install pytest in the dedicated environment and run:
 
-```powershell
-.\.venv-migration\Scripts\python.exe -m pip install pytest
-.\.venv-migration\Scripts\python.exe -m pytest .\scripts\tests\test_import_sqlite_to_postgres.py -q
+```bash
+./.venv-migration/bin/python -m pip install pytest
+./.venv-migration/bin/python -m pytest ./scripts/tests/test_import_sqlite_to_postgres.py -q
 ```
 
 Set `TEST_POSTGRES_URL` to a **disposable test database** to include the PostgreSQL
