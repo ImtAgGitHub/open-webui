@@ -1,20 +1,23 @@
 # (c) IMT - Information Management Technology AG, CH-9470 Buchs, www.imt.ch.
 #
 # Stage routes (Traefik):
+#   https://chat-stage.intranet.imt.ch      -> this container
 #   https://<CHAT_SERVER_HOST>/chat          -> redirect to /chat/stage (shorthand)
 #   https://<CHAT_SERVER_HOST>/chat/prod     -> redirect to CHAT_PROD_URL (https://chat.intranet.imt.ch)
 #   https://<CHAT_SERVER_HOST>/chat/stage    -> this container (prefix stripped)
 #
-# Note: Open WebUI has no base-path support; under /chat/stage the backend is reachable
-# but the frontend loads its assets and API from absolute paths (/_app, /api, /ws).
+# Note: Open WebUI has no base-path support; use the hostname root for the full UI.
+# Under /chat/stage the backend is reachable, but frontend assets and API paths
+# are absolute (/_app, /api, /ws).
 
 services:
   open-webui:
     extends:
       file: docker-compose-imt-prod.yaml
       service: open-webui
+    container_name: open-webui
     environment:
-      WEBUI_URL: ${WEBUI_URL:-https://imtbu-vs-ai-1/chat/stage}
+      WEBUI_URL: ${WEBUI_URL:-https://chat-stage.intranet.imt.ch}
     networks:
       - traefik-public
       - postgres-stage-internal
@@ -22,6 +25,11 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik-public"
       - "traefik.http.services.${SERVICE_ID}.loadbalancer.server.port=8080"
+      # Proper DNS (no prefix stripping)
+      - "traefik.http.routers.${SERVICE_ID}-host.rule=Host(`${TRAEFIK_HOST:-chat-stage.intranet.imt.ch}`)"
+      - "traefik.http.routers.${SERVICE_ID}-host.entrypoints=websecure"
+      - "traefik.http.routers.${SERVICE_ID}-host.tls=true"
+      - "traefik.http.routers.${SERVICE_ID}-host.service=${SERVICE_ID}"
       # /chat/stage -> this container
       - >-
         traefik.http.routers.${SERVICE_ID}.rule=(Host(`${CHAT_SERVER_HOST}`) || Host(`${CHAT_SERVER_HOST}.intranet.imt.ch`))

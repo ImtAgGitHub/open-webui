@@ -12,6 +12,7 @@
 
 services:
   open-webui:
+    container_name: open-webui
     image: open-webui:local
     restart: unless-stopped
     env_file:
@@ -62,7 +63,7 @@ services:
       - "traefik.http.routers.${SERVICE_ID}-stage.service=noop@internal"
       - "traefik.http.routers.${SERVICE_ID}-stage.middlewares=${SERVICE_ID}-to-stage"
       - "traefik.http.middlewares.${SERVICE_ID}-to-stage.redirectregex.regex=^https?://[^/]+/chat/stage(.*)$$"
-      - "traefik.http.middlewares.${SERVICE_ID}-to-stage.redirectregex.replacement=${CHAT_STAGE_URL:-https://imtbu-vs-ai-1/chat/stage}$${1}"
+      - "traefik.http.middlewares.${SERVICE_ID}-to-stage.redirectregex.replacement=${CHAT_STAGE_URL:-https://chat-stage.intranet.imt.ch}$${1}"
       # /chat -> prod (shorthand)
       - >-
         traefik.http.routers.${SERVICE_ID}-shorthand.rule=(Host(`${CHAT_SERVER_HOST}`) || Host(`${CHAT_SERVER_HOST}.intranet.imt.ch`))

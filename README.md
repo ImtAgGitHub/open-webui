@@ -155,6 +155,19 @@ ensure the containers can reach the server. No database container is started.
    upgrading an installation.
 3. Run `./build.sh` and `./start.sh`; use `./stop.sh` to stop the deployment.
    The selected example sets `COMPOSE_FILE`, which determines the routes.
+   Both configurations name the container `open-webui` and cannot run together
+   on the same Docker host.
+
+Stage serves the full UI at `https://chat-stage.intranet.imt.ch`; production uses
+`https://chat.intranet.imt.ch`. Set `TRAEFIK_HOST` and `WEBUI_URL` in the host's
+existing `.env` to the corresponding hostname and HTTPS URL. DNS must point to
+the Traefik host, its TLS certificate must cover that hostname, and both
+containers must join `traefik-public`. The legacy server-name `/chat/stage` and
+`/chat/prod` routes are backend-only compatibility routes: Open WebUI's frontend
+requires the root of a hostname. After changing routing labels or `.env`, run
+`./start.sh` again to recreate the container; a container restart does not
+update labels. On production, set `CHAT_STAGE_URL=https://chat-stage.intranet.imt.ch`
+so the stage shortcut redirects to the full UI.
 
 Changing `DATABASE_URL` does **not** copy existing SQLite data. Before switching
 an existing installation, stop it, back up `data/` (including the SQLite
