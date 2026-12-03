@@ -1,20 +1,16 @@
 #!/usr/bin/env bash
 # (c) IMT - Information Management Technology AG, CH-9470 Buchs, www.imt.ch.
 
+# Builds the image imt-open-webui:<tag> from the current checkout. Deployment (Compose, .env, data)
+# is configured in IMT_AI_Frontend (open-webui/), which pins the tag to run.
+
 set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-if [ "$#" -ne 0 ]; then
-	echo "Usage: $0" >&2
+if [ "$#" -ne 1 ] || [ -z "$1" ]; then
+	echo "Usage: $0 <tag>   (e.g. $0 v0.12.5; use the tag pinned in IMT_AI_Frontend/open-webui/docker-compose.yaml)" >&2
 	exit 1
 fi
 
-if [ ! -f .env ]; then
-	echo "Missing required environment file: .env" >&2
-	exit 1
-fi
-
-# The image tag comes from the selected compose file (open-webui:local or open-webui-stage:local).
-BUILD_HASH="$(git rev-parse HEAD 2>/dev/null || echo dev-build)" \
-	docker compose --env-file .env build
+docker build --build-arg BUILD_HASH="$(git rev-parse HEAD)" -t "imt-open-webui:$1" .

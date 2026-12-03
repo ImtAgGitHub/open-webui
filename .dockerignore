@@ -18,7 +18,6 @@ uploads
 **/*.db
 _test
 backend/data/*
-/data-stage
 
 .venv
 .git

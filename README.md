@@ -138,57 +138,17 @@ This will start the Open WebUI server, which you can access at [http://localhost
 > [!TIP]  
 > If you wish to utilize Open WebUI with Ollama included or CUDA acceleration, we recommend utilizing our official images tagged with either `:cuda` or `:ollama`. To enable CUDA, you must install the [Nvidia CUDA container toolkit](https://docs.nvidia.com/dgx/nvidia-container-runtime-upgrade/) on your Linux/WSL system.
 
-### IMT stage and production deployments
+### IMT image build
 
-The IMT Compose configurations require an externally managed PostgreSQL 19.0
-server. Provision separate databases and credentials for stage and production,
-grant the application role permission to create and modify schema objects, and
-ensure the containers can reach the server. No database container is started.
+This fork only builds the IMT image. Deployment (Compose file, `.env`, data and
+routes) is configured in the IMT_AI_Frontend repository (`open-webui/`), whose
+Compose file pins the image tag to run. On the server, check out the pinned
+release and build it with the same tag:
 
-1. Back up any existing `.env`, then copy either `.env.stage.example` or
-   `.env.prod.example` to `.env` on the respective deployment host.
-2. Set `DATABASE_URL` to the external database URL. URL-encode special
-   characters in credentials and keep the value single-quoted. The examples
-   use TLS with hostname verification and the host's CA bundle; adjust the TLS
-   settings and trusted certificates for your server. Configure the remaining
-   deployment values and preserve the existing `WEBUI_SECRET_KEY` when
-   upgrading an installation.
-3. Run `./build.sh` and `./start.sh`; use `./stop.sh` to stop the deployment.
-   The selected example sets `COMPOSE_FILE`, which determines the routes and
-   all Docker names. Use a separate checkout (with its own `.env`) per
-   deployment; the two configurations then do not collide on the same host:
-
-   | | Production | Stage |
-   |---|---|---|
-   | Compose project | `open-webui` | `open-webui-stage` |
-   | Container | `open-webui` | `open-webui-stage` |
-   | Image | `open-webui:local` | `open-webui-stage:local` |
-   | Data folder | `./data` | `./data-stage` |
-   | Traefik `SERVICE_ID` | `open-webui-prod` | `open-webui-stage` |
-
-   **Upgrading an existing stage deployment:** earlier versions ran stage as
-   project/container `open-webui` with `./data`. Before updating the checkout,
-   run the old `./stop.sh` (or `docker compose -p open-webui down`), then
-   `mv data data-stage` so stage keeps its uploads, vector data and caches.
-
-Stage serves the full UI at `https://chat-stage.intranet.imt.ch`; production uses
-`https://chat.intranet.imt.ch`. Set `TRAEFIK_HOST` and `WEBUI_URL` in the host's
-existing `.env` to the corresponding hostname and HTTPS URL. DNS must point to
-the Traefik host, its TLS certificate must cover that hostname, and both
-containers must join `traefik-public`. The legacy server-name `/chat/stage` and
-`/chat/prod` routes are backend-only compatibility routes: Open WebUI's frontend
-requires the root of a hostname. After changing routing labels or `.env`, run
-`./start.sh` again to recreate the container; a container restart does not
-update labels. On production, set `CHAT_STAGE_URL=https://chat-stage.intranet.imt.ch`
-so the stage shortcut redirects to the full UI.
-
-Changing `DATABASE_URL` does **not** copy existing SQLite data. Before switching
-an existing installation, stop it, back up its data folder (`data/` or
-`data-stage/`, including the SQLite database and any WAL files), and migrate
-and verify the database separately. Keep the data folder mounted for uploads,
-vector data, and caches; PostgreSQL replaces
-only the application database. The IMT Compose configurations require
-`DATABASE_URL` and ignore the legacy `DATABASE_TYPE` connection settings.
+```bash
+git checkout v0.12.5
+./build.sh v0.12.5   # builds imt-open-webui:v0.12.5
+```
 
 ### Installation with Default Configuration
 
