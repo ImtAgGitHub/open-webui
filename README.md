@@ -138,6 +138,18 @@ This will start the Open WebUI server, which you can access at [http://localhost
 > [!TIP]  
 > If you wish to utilize Open WebUI with Ollama included or CUDA acceleration, we recommend utilizing our official images tagged with either `:cuda` or `:ollama`. To enable CUDA, you must install the [Nvidia CUDA container toolkit](https://docs.nvidia.com/dgx/nvidia-container-runtime-upgrade/) on your Linux/WSL system.
 
+### IMT image build
+
+This fork only builds the IMT image. Deployment (Compose file, `.env`, data and
+routes) is configured in the IMT_AI_Frontend repository (`open-webui/`), whose
+Compose file pins the image tag to run. On the server, check out the pinned
+release and build it with the same tag:
+
+```bash
+git checkout v0.12.5
+./build.sh v0.12.5   # builds imt-open-webui:v0.12.5
+```
+
 ### Installation with Default Configuration
 
 - **If Ollama is on your computer**, use this command:
